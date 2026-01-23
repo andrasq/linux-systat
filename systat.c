@@ -5,12 +5,36 @@
  * Licensed under the Apache License, Version 2.0
  */
 
+#define VERSION "v0.17.8"
+
 /*
+ * Old build note:
  * NOTE: compile w/ gcc-4.1; ecc and gcc-2.7.2.3 crash on curses update
  * Gcc-3.2 and Gcc-2.95.3 also work.  Build w/ -Os -s to minimize size.
+ *
+ * This has not been an issue since at least gcc-4 (debian-8 and ubuntu-16).
  */
 
-#define VERSION "v0.17.6"
+/*----------------------------------------------------------------
+
+The program loops displaying system metrics, and sleeps until the next polling interval.
+Stats are collected by gather_stats() from various files in /proc.
+New stats are written to _systat[1], _systat[0] holds the previous poll's values.
+The displayThe differences are computed into _deltas.  show_stats() displays the
+values from _systat[0] and _deltas.
+
+    for (;;) {
+        gather_stats()
+        delta_stats()
+        show_stats()
+        sleep()
+    }
+
+While running, SPACE pauses/resumes the polling loop to freeze the display,
+^Z suspends, Q exits.
+
+ *----------------------------------------------------------------
+ */
 
 /**
 
@@ -762,7 +786,7 @@ int popcount(unsigned char *bitbuf, int size) {
     return count;
 }
 
-int gather_stats(long loop_count)
+int gather_stats( long loop_count )
 {
     time_t btime = _btime;
     // 8c/16t /proc/cpuinfo is 24k, size buf
@@ -887,7 +911,8 @@ int gather_stats(long loop_count)
                 char tmpbuf[2000], yeslong;
                 tmpbuf[0] = '\0';
                 int nchars = 5;
-                yeslong = strcmp(_intrnames[i], "xhci_hcd") == 0 && (nchars = 8) ||
+                yeslong =
+                    strcmp(_intrnames[i], "xhci_hcd") == 0 && (nchars = 8) ||
                     strcmp(_intrnames[i], "ioat-msix") == 0 && (nchars = 9) ||
                     sscanf(_intrnames[i], "nvme%ldq%ld", &n, &m) == 2 && (nchars = 5) ||
                     sscanf(_intrnames[i], "megasas%ld-msix%ld", &n, &m) == 2 && (nchars = 7) ||
@@ -896,7 +921,8 @@ int gather_stats(long loop_count)
                     strncmp(_intrnames[i], "PCIe PME, pciehp", 16) == 0 ||
                     sscanf(_intrnames[i], "eno%ld-TxRx-%ld", &n, &m) == 2 && (nchars = 4) ||
                     sscanf(_intrnames[i], "ens%ld-Tx-Rx-%ld", &n, &m) == 2 && (nchars = 4) ||
-                    sscanf(_intrnames[i], "virtio%ld", &n) == 1 && (nchars = 7) ||
+// FIXME: virtio omits irq 26: virtio3-config, from the interrupt list??
+                    sscanf(_intrnames[i], "virtio%ld", &n) == 1 && (nchars = 6) ||
                     sscanf(_intrnames[i], "eth%ld-TxRx-%ld", &n, &m) == 2 && (nchars = 9) ||
                     sscanf(_intrnames[i], "mpt3sas%ld-msix%ld", &n, &m) == 1 && (nchars = 8);
                 if (yeslong && strncmp(_intrnames[i], _intrnames[i-1], nchars) == 0) {
