@@ -5,7 +5,7 @@
  * Licensed under the Apache License, Version 2.0
  */
 
-#define VERSION "v0.17.8"
+#define VERSION "v0.17.9"
 
 /*
  * Old build note:
@@ -786,6 +786,34 @@ int popcount(unsigned char *bitbuf, int size) {
     return count;
 }
 
+/* match the string s against the scanf pattern p
+ * for example, "foo-%d" matches "foo-12" but not "foo12"
+ * recognizes
+ *   %d - a string of numeric digits
+ *   %W tbd - words
+ *   %s tbd - whitespace
+ * returns 1 if the string matched, 0 if not
+ */
+int prefixMatch(char *s, char *p) {
+    while (*p) {
+        if (*p == '%') {
+            if (p[1] == 'd' && *s >= '0' && *s <= '9') {
+                p += 2;
+                while (*s >= '0' && *s <= '9') s++;
+            } else {
+                return 0;
+            }
+        }
+        else if (*p == *s) {
+            p++;
+            s++;
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 int gather_stats( long loop_count )
 {
     time_t btime = _btime;
@@ -914,15 +942,16 @@ int gather_stats( long loop_count )
                 yeslong =
                     strcmp(_intrnames[i], "xhci_hcd") == 0 && (nchars = 8) ||
                     strcmp(_intrnames[i], "ioat-msix") == 0 && (nchars = 9) ||
-                    sscanf(_intrnames[i], "nvme%ldq%ld", &n, &m) == 2 && (nchars = 5) ||
+                    //sscanf(_intrnames[i], "nvme%ldq%ld", &n, &m) == 2 && (nchars = 5) ||
+                    prefixMatch(_intrnames[i], "nvme%dq%d") && (nchars = 5) ||
                     sscanf(_intrnames[i], "megasas%ld-msix%ld", &n, &m) == 2 && (nchars = 7) ||
+                    //prefixMatch(_intrnames[i], "megasas%d-msix%d") && (nchars = 7) ||
                     sscanf(_intrnames[i], "mpt%ldsas%ld-msix", &n, &m) == 2 && (nchars = 8) ||
                     strncmp(_intrnames[i], "megasas", 8) == 0 ||
                     strncmp(_intrnames[i], "PCIe PME, pciehp", 16) == 0 ||
                     sscanf(_intrnames[i], "eno%ld-TxRx-%ld", &n, &m) == 2 && (nchars = 4) ||
                     sscanf(_intrnames[i], "ens%ld-Tx-Rx-%ld", &n, &m) == 2 && (nchars = 4) ||
-// FIXME: virtio omits irq 26: virtio3-config, from the interrupt list??
-                    sscanf(_intrnames[i], "virtio%ld", &n) == 1 && (nchars = 6) ||
+                    prefixMatch(_intrnames[i], "virtio%d") == 1 && (nchars = 6) ||
                     sscanf(_intrnames[i], "eth%ld-TxRx-%ld", &n, &m) == 2 && (nchars = 9) ||
                     sscanf(_intrnames[i], "mpt3sas%ld-msix%ld", &n, &m) == 1 && (nchars = 8);
                 if (yeslong && strncmp(_intrnames[i], _intrnames[i-1], nchars) == 0) {
