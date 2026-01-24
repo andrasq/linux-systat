@@ -5,7 +5,7 @@
  * Licensed under the Apache License, Version 2.0
  */
 
-#define VERSION "v0.17.9"
+#define VERSION "v0.17.10"
 
 /*
  * Old build note:
@@ -955,7 +955,11 @@ int gather_stats( long loop_count )
                     sscanf(_intrnames[i], "eth%ld-TxRx-%ld", &n, &m) == 2 && (nchars = 9) ||
                     sscanf(_intrnames[i], "mpt3sas%ld-msix%ld", &n, &m) == 1 && (nchars = 8);
                 if (yeslong && strncmp(_intrnames[i], _intrnames[i-1], nchars) == 0) {
-                    if (count > 0) {
+                    // adjust name to end in '*' to indicate grouping
+                    _intrnames[i-1][nchars] = '*';
+                    _intrnames[i-1][nchars+1] = '\0';
+                    // note: > only shows the interrupts that had fired, >= lists all in the group
+                    if (intr_count >= 0) {
                         snprintf(tmpbuf, sizeof(tmpbuf), "%s%s", _intrnums[i-1], num);
                         snprintf(_intrnums[i-1], sizeof(*_intrnums), "%s", tmpbuf);
                         _systat[1].intr[i-1] += count;
