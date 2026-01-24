@@ -5,7 +5,7 @@
  * Licensed under the Apache License, Version 2.0
  */
 
-#define VERSION "v0.17.10"
+#define VERSION "v0.17.11"
 
 /*
  * Old build note:
@@ -905,7 +905,8 @@ int gather_stats( long loop_count )
     for (i=0; i<lengthof(_intrnames); i++) {
 	char num[100];
         unsigned long int n, m;
-        unsigned long count;
+        int intr_count;
+        int group_count;
         p = strsep(&nextp, "\n");
         if (p && sscanf(p, "%s:", num)) {
             // the colon-terminated tag at the front is the interrupt number (eg 8: or NMI:)
@@ -923,19 +924,19 @@ int gather_stats( long loop_count )
             // total up the numeric columns (per-core interrupt counts) in the middle
             while (*p != ':') p++;
             p++;
-            count = 0;
+            intr_count = 0;
             // total up the interrupts across all vcpus
             // scan until the first non-purely-numeric column
             for (j = 0; j < _systat[1].sysinfo.nthreads; j++) {
                 ullong cnt;
                 // extract a number surrounded by whitespace
-                if (sscanf(p, " %llu %n", &cnt, &nc) > 0) { count += cnt; p += nc; }
+                if (sscanf(p, " %llu %n", &cnt, &nc) > 0) { intr_count += cnt; p += nc; }
             }
 
-            _systat[1].intr[i] = count;
+            _systat[1].intr[i] = intr_count;
 
             /* collapse many-valued interrupts, eg 8 nvme0q0, q1, q2, ... */
-            if (i > 0) {
+            if (i > 0 && group_count < 10) {
                 char tmpbuf[2000], yeslong;
                 tmpbuf[0] = '\0';
                 int nchars = 5;
@@ -962,10 +963,13 @@ int gather_stats( long loop_count )
                     if (intr_count >= 0) {
                         snprintf(tmpbuf, sizeof(tmpbuf), "%s%s", _intrnums[i-1], num);
                         snprintf(_intrnums[i-1], sizeof(*_intrnums), "%s", tmpbuf);
-                        _systat[1].intr[i-1] += count;
+                        _systat[1].intr[i-1] += intr_count;
+                        group_count += 1;
                     }
                     i--;
                 }
+            } else {
+                group_count = 1;
             }
         }
 	// compute totintr from the partials, the count in /proc/stat is no longer reliable
