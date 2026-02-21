@@ -5,7 +5,7 @@
  * Licensed under the Apache License, Version 2.0
  */
 
-#define VERSION "v0.17.11"
+#define VERSION "v0.17.12"
 
 /*
  * Old build note:
@@ -262,6 +262,7 @@ Free: count of pages on the free list.
 
 #define CONTROL(c)  ((c) &  ~0x60)
 #define MAXCORES 4096
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 #define ulong unsigned long
 #define uint unsigned int
@@ -304,6 +305,7 @@ double _LAST_SAMPLE = 0;
 int _mustclear = 0;
 int PAGER_COL = 50;
 int INTR_COL = 50 + 13;
+int NETS_ROW = 14;
 int DISKS_ROW = 18;
 // libtinfo defines a global LINES, avoid the name conflict
 int W_LINES = 24;
@@ -321,7 +323,7 @@ void on_winch( )
     PAGER_COL = W_COLUMNS - 30;
     if (PAGER_COL > 60) PAGER_COL = 60;
     INTR_COL = PAGER_COL + 13;
-    DISKS_ROW = (W_LINES >= 28) ? 22 : (W_LINES >= 26) ? 20 : 18;
+    DISKS_ROW = W_LINES - 6;
 
     _mustclear = 1;
 }
@@ -1801,7 +1803,29 @@ if (1) {
     p = showmem(5, _deltas.swapper[1]); while (*p == ' ') p++;
     mvprintw(4, PAGER_COL+20, "%-5s", p);
 
-    r = DISKS_ROW;
+    /*
+     * NB: net-device auto-detect is not reliable; appears only when used
+     * and does not disappear when un-registered ([0].counts > 0 !)
+     * NB: ppp0 does disappear when connection is terminated...
+     */
+    // show all network interfaces but leave room for the disks
+    for (rowi=NETS_ROW, i=0; i<_nnet && rowi<DISKS_ROW; i++) {
+        if (i >= DISKS_ROW) break;
+        mvprintw(rowi, 0, "                                                    ");
+        move(rowi,0);
+        // only display those interfaces that have ever been active
+        if (_systat[0].net[i*4 + 0] || _systat[0].net[i*4 + 2]) {
+            printw("%8s:  Rx: %s/%s Tx: %s/%s             ",
+                   _netname[i],
+                   shownetnum(5, _deltas.net[i*4 + 0]),
+                   shownetnum(5, _deltas.net[i*4 + 1]),
+                   shownetnum(5, _deltas.net[i*4 + 2]),
+                   shownetnum(5, _deltas.net[i*4 + 3]));
+            rowi++;
+        }
+    }
+
+    r = MIN(DISKS_ROW, rowi + 2);
     mvprintw(r+0, 0, "Disks");
     mvprintw(r+1, 0, "  tps");
     mvprintw(r+2, 0, "xfers");
@@ -1828,27 +1852,6 @@ if (1) {
             mvprintw(r+4, 6+6*coli, "%6.6s", showmem(5, _deltas.diskinfo[i][5]));     // wblk
             mvprintw(r+5, 6+6*coli, "%6.6s", busy ? showfloat(5, 1, busy) : " ");               // %busy
             ++coli;
-        }
-    }
-
-    /*
-     * NB: net-device auto-detect is not reliable; appears only when used
-     * and does not disappear when un-registered ([0].counts > 0 !)
-     * NB: ppp0 does disappear when connection is terminated...
-     */
-    for (rowi=14, i=0; i<_nnet && rowi<14+8; i++) {
-        if (i >= DISKS_ROW) break;
-        mvprintw(rowi, 0, "                                                    ");
-	move(rowi,0);
-        // only display those interfaces that have ever been active
-	if (_systat[0].net[i*4 + 0] || _systat[0].net[i*4 + 2]) {
-	    printw("%8s:  Rx: %s/%s Tx: %s/%s             ",
-		   _netname[i],
-		   shownetnum(5, _deltas.net[i*4 + 0]),
-		   shownetnum(5, _deltas.net[i*4 + 1]),
-		   shownetnum(5, _deltas.net[i*4 + 2]),
-		   shownetnum(5, _deltas.net[i*4 + 3]));
-            rowi++;
         }
     }
 
