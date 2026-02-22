@@ -5,7 +5,7 @@
  * Licensed under the Apache License, Version 2.0
  */
 
-#define VERSION "v0.17.12"
+#define VERSION "v0.17.13"
 
 /*
  * Old build note:
@@ -1720,7 +1720,7 @@ if (1) {
 //        u=3138    n=1004 sys=46   idle=19885  iow=5  irq sof=160 st guest=55          == 24293
 //        => user% and nice% are mutually exclusive
 
-    fmt = "%6s%%s%6s%%q%6s%%u%6s%%n%6s%%i%6s%%w";
+    fmt = "%6s%%s" "%6s%%q" "%6s%%u" "%6s%%n" "%6s%%i" "%6s%%w";
     mvprintw(10, 0, fmt,
 	    showfloat(6, 1, _deltas.corepct[0]),	/* system */
 	    showfloat(6, 1, _deltas.corepct[1]),	/* interrupt */
@@ -1732,7 +1732,8 @@ if (1) {
                                                 /* TODO: guest, guest-nice */
 
     if (PAGER_COL >= 56) {
-        mvprintw(10, 6*8, "%6s%%t", showfloat(6, 1, _deltas.syspct[6]));	/* steal */
+        mvprintw(10, 6*8, "%6s%%t",
+            showfloat(6, 1, _deltas.syspct[6]));	/* steal */
         /* TODO: guest, guest-nice */
     }
 
