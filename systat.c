@@ -5,7 +5,7 @@
  * Licensed under the Apache License, Version 2.0
  */
 
-#define VERSION "v0.17.13"
+#define VERSION "v0.17.14"
 
 /*
  * Old build note:
@@ -948,6 +948,7 @@ int gather_stats( long loop_count )
                     //sscanf(_intrnames[i], "nvme%ldq%ld", &n, &m) == 2 && (nchars = 5) ||
                     prefixMatch(_intrnames[i], "nvme%dq%d") && (nchars = 5) ||
                     sscanf(_intrnames[i], "megasas%ld-msix%ld", &n, &m) == 2 && (nchars = 7) ||
+                    _intrnames[i][0] == 'i' && sscanf(_intrnames[i], "i40e-eno%ld", &n) == 1 && (nchars = 8) ||
                     //prefixMatch(_intrnames[i], "megasas%d-msix%d") && (nchars = 7) ||
                     sscanf(_intrnames[i], "mpt%ldsas%ld-msix", &n, &m) == 2 && (nchars = 8) ||
                     strncmp(_intrnames[i], "megasas", 8) == 0 ||
